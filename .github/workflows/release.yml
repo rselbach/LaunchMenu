@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   build:
+    environment: release
     runs-on: macos-15
 
     steps:
@@ -261,11 +262,22 @@ jobs:
         with:
           path: .build/pages
 
-      - name: Deploy to GitHub Pages
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-
       - name: Cleanup keychain
         if: always()
         run: |
           security delete-keychain "${RUNNER_TEMP}/signing.keychain-db" || true
+
+  deploy-pages:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
